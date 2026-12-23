@@ -92,16 +92,21 @@ section{padding:38px 0 6px}
 .dest-txt .mas{background:#fff;color:var(--verde);width:40px;height:40px;border-radius:50%;
   display:grid;place-items:center;font-size:1.35rem;font-weight:700}
 
-/* buscador y categorías */
+/* buscador y categorías: compactos, en una fila, y se esconden al bajar */
 .barra{position:sticky;top:0;z-index:30;background:rgba(250,246,238,.94);backdrop-filter:blur(8px);
-  padding:14px 0 10px;margin-top:30px;border-bottom:1px solid var(--linea)}
+  padding:10px 0 9px;margin-top:30px;border-bottom:1px solid var(--linea);
+  scroll-margin-top:8px;transition:transform .28s ease}
+.barra.oculta{transform:translateY(-110%);pointer-events:none}
+@media(prefers-reduced-motion:reduce){.barra{transition:none}}
 .buscador{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid var(--linea);
-  border-radius:999px;padding:4px 18px;box-shadow:0 4px 14px rgba(13,59,46,.06)}
+  border-radius:999px;padding:2px 16px;box-shadow:0 4px 14px rgba(13,59,46,.06)}
 .buscador svg{flex:none}
-.buscador input{flex:1;border:0;outline:0;padding:11px 0;font-size:1rem;background:none;min-width:0}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.chip{padding:9px 16px;border-radius:999px;border:1.5px solid var(--linea);background:#fff;
-  font-weight:600;font-size:.88rem;color:var(--suave)}
+.buscador input{flex:1;border:0;outline:0;padding:9px 0;font-size:1rem;background:none;min-width:0}
+.chips{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;margin:10px -16px 0;
+  padding:2px 16px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:8px 15px;border-radius:999px;border:1.5px solid var(--linea);background:#fff;
+  font-weight:600;font-size:.88rem;color:var(--suave);white-space:nowrap}
 .chip.activa{background:var(--verde);border-color:var(--verde);color:#fff}
 
 /* menú */
@@ -707,7 +712,10 @@ document.addEventListener("click", function(e){
   var cerrarBtn = e.target.closest("[data-cerrar]");
   if(cerrarBtn){ cerrar(cerrarBtn.dataset.cerrar); return; }
   var chip = e.target.closest("[data-cat]");
-  if(chip){ catActiva = chip.dataset.cat; renderChips(); renderMenu(); return; }
+  if(chip){ catActiva = chip.dataset.cat; renderChips(); renderMenu();
+    var activa = document.querySelector(".chip.activa");
+    if(activa) activa.scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"});
+    return; }
   var opcion = e.target.closest("[data-grupo]");
   if(opcion && actual){
     var gi = +opcion.dataset.grupo, oi = +opcion.dataset.opcion;
@@ -755,6 +763,31 @@ document.getElementById("barra-carrito").addEventListener("click", abrirCarrito)
 document.addEventListener("keydown", function(e){
   if(e.key === "Escape"){ cerrar("platillo"); cerrar("carrito"); }
 });
+
+/* la barra de buscador se esconde al bajar y reaparece al subir,
+   para que no tape los platillos en el celular */
+(function(){
+  var barra = document.querySelector(".barra");
+  var buscador = document.getElementById("busqueda");
+  var ultimoY = window.scrollY, acumulado = 0, noEsconderHasta = 0;
+  function mostrar(){ barra.classList.remove("oculta"); }
+  window.addEventListener("scroll", function(){
+    var y = window.scrollY, delta = y - ultimoY;
+    ultimoY = y;
+    if(document.activeElement === buscador || Date.now() < noEsconderHasta){ mostrar(); acumulado = 0; return; }
+    var pegada = barra.getBoundingClientRect().top <= 1;
+    if(!pegada || y < 10){ mostrar(); acumulado = 0; return; }
+    if((delta > 0 && acumulado < 0) || (delta < 0 && acumulado > 0)) acumulado = 0;
+    acumulado += delta;
+    if(acumulado > 28){ barra.classList.add("oculta"); acumulado = 0; }
+    else if(acumulado < -14){ mostrar(); acumulado = 0; }
+  }, {passive:true});
+  buscador.addEventListener("focus", mostrar);
+  var verMenu = document.querySelector('a[href="#menu"]');
+  if(verMenu) verMenu.addEventListener("click", function(){
+    mostrar(); noEsconderHasta = Date.now() + 1200;
+  });
+})();
 
 renderPromos(); renderDestacados(); renderChips(); renderMenu(); actualizarBarra();
 </script>
